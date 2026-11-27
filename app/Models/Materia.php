@@ -28,4 +28,12 @@ class Materia extends Model
     {
         return \App\Services\BoletaPdfService::isExtracurricularSubject($this->nombre);
     }
+
+    /**
+     * Indica si la materia corresponde a registro de inasistencias/faltas (DAYS ABSENT).
+     */
+    public function getIsDaysAbsentAttribute(): bool
+    {
+        return \App\Services\BoletaPdfService::isDaysAbsentSubject($this->nombre);
+    }
 }

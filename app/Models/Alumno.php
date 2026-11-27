@@ -185,11 +185,15 @@ class Alumno extends Model
 
         foreach ($gradosCollection as $gKey => $gData) {
             $materiasList = $gData['materias']->sortBy('materia')->values();
-            $proms = $materiasList->pluck('promedio')->filter(fn($v) => !is_null($v))->all();
+            $materiasAcademicas = $materiasList->reject(function ($m) {
+                return \App\Services\BoletaPdfService::isExtracurricularSubject($m['materia'] ?? '')
+                    || \App\Services\BoletaPdfService::isDaysAbsentSubject($m['materia'] ?? '');
+            });
+            $proms = $materiasAcademicas->pluck('promedio')->filter(fn($v) => !is_null($v))->all();
             $promedioGrado = count($proms) > 0 ? round(array_sum($proms) / count($proms), 1) : null;
 
-            $aprobadasGrado = $materiasList->filter(fn($m) => !is_null($m['promedio']) && $m['promedio'] >= 6.0)->count();
-            $reprobadasGrado = $materiasList->filter(fn($m) => !is_null($m['promedio']) && $m['promedio'] < 6.0)->count();
+            $aprobadasGrado = $materiasAcademicas->filter(fn($m) => !is_null($m['promedio']) && $m['promedio'] >= 6.0)->count();
+            $reprobadasGrado = $materiasAcademicas->filter(fn($m) => !is_null($m['promedio']) && $m['promedio'] < 6.0)->count();
 
             $gradoNum = preg_replace('/[^0-9]/', '', $gKey);
             $gradoLabel = $gradoNum ? "{$gradoNum}° Grado" : (ucfirst($gKey) . (str_contains(strtolower($gKey), 'grado') ? '' : ' Grado'));

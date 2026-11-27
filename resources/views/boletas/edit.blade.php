@@ -30,12 +30,17 @@
                             </thead>
                             <tbody>
                                 @foreach($boletas as $boleta)
-                                @php $isExtra = $boleta->is_extracurricular; @endphp
+                                @php 
+                                    $isExtra = $boleta->is_extracurricular;
+                                    $isDaysAbsent = $boleta->is_days_absent; 
+                                @endphp
                                 <tr>
                                     <td class="align-middle text-left font-weight-bold">
                                         {{ $boleta->materia }}
                                         @if($isExtra)
                                             <span class="badge badge-info ml-1">Extracurricular (A-D)</span>
+                                        @elseif($isDaysAbsent)
+                                            <span class="badge badge-warning ml-1">Inasistencias (Faltas)</span>
                                         @endif
                                     </td>
                                     @foreach([1 => 'p1', 2 => 'p2', 3 => 'p3'] as $tNum => $pField)
@@ -49,7 +54,14 @@
                                                 @endforeach
                                             </select>
                                         @else
-                                            <input type="number" step="0.1" min="0" max="10" name="boletas[{{ $boleta->id }}][{{ $pField }}]" class="form-control text-center" value="{{ $boleta->{$pField} }}">
+                                            <input type="number" 
+                                                   step="{{ $isDaysAbsent ? '1' : '0.1' }}" 
+                                                   min="0" 
+                                                   max="{{ $isDaysAbsent ? '365' : '10' }}" 
+                                                   name="boletas[{{ $boleta->id }}][{{ $pField }}]" 
+                                                   class="form-control text-center" 
+                                                   placeholder="{{ $isDaysAbsent ? '0' : '-' }}"
+                                                   value="{{ $boleta->{$pField} !== null ? ($isDaysAbsent ? (int)$boleta->{$pField} : $boleta->{$pField}) : '' }}">
                                         @endif
                                     </td>
                                     @endforeach
@@ -57,7 +69,14 @@
                                         @if($isExtra)
                                             <input type="text" class="form-control text-center bg-light" value="N/A (A-D)" disabled>
                                         @else
-                                            <input type="number" step="0.1" min="0" max="10" name="boletas[{{ $boleta->id }}][p_final]" class="form-control text-center bg-light" value="{{ $boleta->p_final }}">
+                                            <input type="number" 
+                                                   step="{{ $isDaysAbsent ? '1' : '0.1' }}" 
+                                                   min="0" 
+                                                   max="{{ $isDaysAbsent ? '365' : '10' }}" 
+                                                   name="boletas[{{ $boleta->id }}][p_final]" 
+                                                   class="form-control text-center bg-light" 
+                                                   placeholder="{{ $isDaysAbsent ? '0' : '-' }}"
+                                                   value="{{ $boleta->p_final !== null ? ($isDaysAbsent ? (int)$boleta->p_final : $boleta->p_final) : '' }}">
                                         @endif
                                     </td>
                                 </tr>

@@ -114,45 +114,82 @@
                                 </thead>
                                 <tbody>
                                     @forelse($gradoInfo['materias'] as $m)
+                                        @php
+                                            $isMatExtra = \App\Services\BoletaPdfService::isExtracurricularSubject($m['materia']);
+                                            $isMatAbsent = \App\Services\BoletaPdfService::isDaysAbsentSubject($m['materia']);
+                                        @endphp
                                         <tr>
                                             <td class="text-left pl-4 font-weight-bold text-dark align-middle">
                                                 <i class="fas fa-book text-muted mr-2"></i> {{ $m['materia'] }}
+                                                @if($isMatExtra)
+                                                    <span class="badge badge-info ml-1" style="font-size: 0.75rem;">Extracurricular (A-D)</span>
+                                                @elseif($isMatAbsent)
+                                                    <span class="badge badge-warning ml-1" style="font-size: 0.75rem;">Inasistencias</span>
+                                                @endif
                                                 @if(isset($m['fuente']) && $m['fuente'] === 'calificaciones')
                                                     <span class="badge badge-light text-muted border ml-1 font-weight-normal" style="font-size: 0.75rem;">En curso</span>
                                                 @endif
                                             </td>
                                             <td class="align-middle">
                                                 @if(!is_null($m['p1']))
-                                                    <span class="font-weight-bold {{ $m['p1'] < 6.0 ? 'text-danger' : 'text-dark' }}">
-                                                        {{ number_format($m['p1'], 1) }}
-                                                    </span>
+                                                    @if($isMatExtra)
+                                                        <span class="font-weight-bold">{{ \App\Services\BoletaPdfService::formatExtraGrade($m['p1']) }}</span>
+                                                    @elseif($isMatAbsent)
+                                                        <span class="font-weight-bold text-dark">{{ (int)$m['p1'] }}</span>
+                                                    @else
+                                                        <span class="font-weight-bold {{ $m['p1'] < 6.0 ? 'text-danger' : 'text-dark' }}">
+                                                            {{ number_format($m['p1'], 1) }}
+                                                        </span>
+                                                    @endif
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
                                             </td>
                                             <td class="align-middle">
                                                 @if(!is_null($m['p2']))
-                                                    <span class="font-weight-bold {{ $m['p2'] < 6.0 ? 'text-danger' : 'text-dark' }}">
-                                                        {{ number_format($m['p2'], 1) }}
-                                                    </span>
+                                                    @if($isMatExtra)
+                                                        <span class="font-weight-bold">{{ \App\Services\BoletaPdfService::formatExtraGrade($m['p2']) }}</span>
+                                                    @elseif($isMatAbsent)
+                                                        <span class="font-weight-bold text-dark">{{ (int)$m['p2'] }}</span>
+                                                    @else
+                                                        <span class="font-weight-bold {{ $m['p2'] < 6.0 ? 'text-danger' : 'text-dark' }}">
+                                                            {{ number_format($m['p2'], 1) }}
+                                                        </span>
+                                                    @endif
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
                                             </td>
                                             <td class="align-middle">
                                                 @if(!is_null($m['p3']))
-                                                    <span class="font-weight-bold {{ $m['p3'] < 6.0 ? 'text-danger' : 'text-dark' }}">
-                                                        {{ number_format($m['p3'], 1) }}
-                                                    </span>
+                                                    @if($isMatExtra)
+                                                        <span class="font-weight-bold">{{ \App\Services\BoletaPdfService::formatExtraGrade($m['p3']) }}</span>
+                                                    @elseif($isMatAbsent)
+                                                        <span class="font-weight-bold text-dark">{{ (int)$m['p3'] }}</span>
+                                                    @else
+                                                        <span class="font-weight-bold {{ $m['p3'] < 6.0 ? 'text-danger' : 'text-dark' }}">
+                                                            {{ number_format($m['p3'], 1) }}
+                                                        </span>
+                                                    @endif
                                                 @else
                                                     <span class="text-muted">-</span>
                                                 @endif
                                             </td>
                                             <td class="align-middle bg-light">
                                                 @if(!is_null($m['promedio']))
-                                                    <span class="badge {{ $m['promedio'] >= 8.0 ? 'badge-success' : ($m['promedio'] >= 6.0 ? 'badge-primary' : 'badge-danger') }} px-2 py-1" style="font-size: 0.95rem;">
-                                                        {{ number_format($m['promedio'], 1) }}
-                                                    </span>
+                                                    @if($isMatExtra)
+                                                        <span class="badge badge-info px-2 py-1" style="font-size: 0.95rem;">
+                                                            {{ \App\Services\BoletaPdfService::formatExtraGrade($m['promedio']) }}
+                                                        </span>
+                                                    @elseif($isMatAbsent)
+                                                        <span class="badge badge-light border px-2 py-1 font-weight-bold" style="font-size: 0.95rem;">
+                                                            {{ (int)$m['promedio'] }} faltas
+                                                        </span>
+                                                    @else
+                                                        <span class="badge {{ $m['promedio'] >= 8.0 ? 'badge-success' : ($m['promedio'] >= 6.0 ? 'badge-primary' : 'badge-danger') }} px-2 py-1" style="font-size: 0.95rem;">
+                                                            {{ number_format($m['promedio'], 1) }}
+                                                        </span>
+                                                    @endif
                                                 @else
                                                     <span class="text-muted font-italic">-</span>
                                                 @endif
@@ -302,4 +339,20 @@
         </form>
     </div>
 </div>
+@stop
+
+@section('js')
+<script>
+    $(document).ready(function() {
+        $('#materia').on('input change', function() {
+            var val = $(this).val().toUpperCase().trim();
+            var isAbsent = (val === 'DAYS ABSENT' || val === 'FALTAS' || val === 'INASISTENCIAS' || val === 'FALTA' || val === 'INASISTENCIA');
+            if (isAbsent) {
+                $('#p1, #p2, #p3, #p_final').attr('max', '365').attr('step', '1').attr('placeholder', 'Faltas (0-365)');
+            } else {
+                $('#p1, #p2, #p3, #p_final').attr('max', '10').attr('step', '0.1').attr('placeholder', '0-10');
+            }
+        });
+    });
+</script>
 @stop

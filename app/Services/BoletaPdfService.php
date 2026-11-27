@@ -85,7 +85,7 @@ class BoletaPdfService
             ],
             'primaria_1a2' => [
                 'page_size' => [290, 279],
-                'level_title' => 'PRIMARY',
+                'level_title' => 'ELEMENTARY',
                 'qr_text' => $qrPrimaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -125,7 +125,7 @@ class BoletaPdfService
             ],
             'primaria_3' => [
                 'page_size' => [308, 279],
-                'level_title' => 'PRIMARY',
+                'level_title' => 'ELEMENTARY',
                 'qr_text' => $qrPrimaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -166,7 +166,7 @@ class BoletaPdfService
             ],
             'primaria_4a6' => [
                 'page_size' => [338, 279],
-                'level_title' => 'PRIMARY',
+                'level_title' => 'ELEMENTARY',
                 'qr_text' => $qrPrimaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -209,7 +209,7 @@ class BoletaPdfService
             ],
             'secundaria_7' => [
                 'page_size' => [338, 279],
-                'level_title' => 'SECONDARY',
+                'level_title' => 'MIDDLE SCHOOL',
                 'qr_text' => $qrSecundaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -251,7 +251,7 @@ class BoletaPdfService
             ],
             'secundaria_8' => [
                 'page_size' => [338, 279],
-                'level_title' => 'SECONDARY',
+                'level_title' => 'MIDDLE SCHOOL',
                 'qr_text' => $qrSecundaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -293,7 +293,7 @@ class BoletaPdfService
             ],
             'secundaria_9' => [
                 'page_size' => [338, 279],
-                'level_title' => 'SECONDARY',
+                'level_title' => 'MIDDLE SCHOOL',
                 'qr_text' => $qrSecundaria,
                 'qr_x' => 220,
                 'qr_y' => 170,
@@ -377,10 +377,24 @@ class BoletaPdfService
             'HABITOS DE CLASE' => 'CLASSROOM HABITS',
             'CONDUCTA' => 'CONDUCT',
             'FALTAS' => 'DAYS ABSENT',
+            'FALTA' => 'DAYS ABSENT',
             'INASISTENCIAS' => 'DAYS ABSENT',
+            'INASISTENCIA' => 'DAYS ABSENT',
         ];
 
         return $aliases[$unaccented] ?? ($aliases[$upper] ?? $upper);
+    }
+
+    /**
+     * Determina si una materia corresponde a registro de inasistencias/faltas (DAYS ABSENT).
+     */
+    public static function isDaysAbsentSubject(?string $name): bool
+    {
+        if (!$name) {
+            return false;
+        }
+        $norm = self::normalizeSubjectKey($name);
+        return $norm === 'DAYS ABSENT';
     }
 
     /**
@@ -461,7 +475,7 @@ class BoletaPdfService
         $maestro = ($alumno->gradoGrupo && $alumno->gradoGrupo->maestro)
             ? $alumno->gradoGrupo->maestro->nombre_completo
             : null;
-        $cicloActual = Configuracion::get('ciclo_escolar_actual', '2025-2026');
+        $cicloActual = Configuracion::get('ciclo_actual') ?: Configuracion::get('ciclo_escolar_actual', date('Y') . '-' . (date('Y') + 1));
 
         // Calcular número de lista alfabético dentro de su grupo
         $listNumber = 1;
@@ -497,13 +511,19 @@ class BoletaPdfService
             if (!$maestro && !empty($b->maestro)) {
                 $maestro = $b->maestro;
             }
-            if (!empty($b->ciclo)) {
+            if (empty($cicloActual) && !empty($b->ciclo)) {
                 $cicloActual = $b->ciclo;
             }
             $normKey = self::normalizeSubjectKey($b->materia);
-            $p1 = (!is_null($b->p1) && floatval($b->p1) > 0) ? floatval($b->p1) : null;
-            $p2 = (!is_null($b->p2) && floatval($b->p2) > 0) ? floatval($b->p2) : null;
-            $p3 = (!is_null($b->p3) && floatval($b->p3) > 0) ? floatval($b->p3) : null;
+            if ($normKey === 'DAYS ABSENT') {
+                $p1 = !is_null($b->p1) ? floatval($b->p1) : null;
+                $p2 = !is_null($b->p2) ? floatval($b->p2) : null;
+                $p3 = !is_null($b->p3) ? floatval($b->p3) : null;
+            } else {
+                $p1 = (!is_null($b->p1) && floatval($b->p1) > 0) ? floatval($b->p1) : null;
+                $p2 = (!is_null($b->p2) && floatval($b->p2) > 0) ? floatval($b->p2) : null;
+                $p3 = (!is_null($b->p3) && floatval($b->p3) > 0) ? floatval($b->p3) : null;
+            }
 
             $scoresMap[$normKey] = [
                 'materia' => $normKey,
@@ -628,9 +648,9 @@ class BoletaPdfService
         // Días de inasistencia (DAYS ABSENT)
         $daysEntry = $scoresMap['DAYS ABSENT'] ?? null;
         $daysAbsent = [
-            't1' => ($daysEntry && !is_null($daysEntry['p1']) && $daysEntry['p1'] > 0) ? (string) intval($daysEntry['p1']) : '-',
-            't2' => ($daysEntry && !is_null($daysEntry['p2']) && $daysEntry['p2'] > 0) ? (string) intval($daysEntry['p2']) : '-',
-            't3' => ($daysEntry && !is_null($daysEntry['p3']) && $daysEntry['p3'] > 0) ? (string) intval($daysEntry['p3']) : '-',
+            't1' => ($daysEntry && !is_null($daysEntry['p1']) && $daysEntry['p1'] >= 0) ? (string) intval($daysEntry['p1']) : '-',
+            't2' => ($daysEntry && !is_null($daysEntry['p2']) && $daysEntry['p2'] >= 0) ? (string) intval($daysEntry['p2']) : '-',
+            't3' => ($daysEntry && !is_null($daysEntry['p3']) && $daysEntry['p3'] >= 0) ? (string) intval($daysEntry['p3']) : '-',
         ];
 
         // Promedios por trimestre siguiendo la regla exacta de primaria_1a2.php
@@ -735,7 +755,7 @@ class BoletaPdfService
 
         // Ciclo Escolar
         $pdf->SetFont('Arial', '', 10);
-        $pdf->Cell(0, 3, 'SCHOOL YEAR ' . $ciclo, 0, 1, 'C');
+        $pdf->Cell(0, 3, $ciclo . ' SCHOOL YEAR', 0, 1, 'C');
         $pdf->Ln(2);
 
         // Datos Generales del Alumno
@@ -993,7 +1013,7 @@ class BoletaPdfService
             $y = $pdf->GetY();
             $pdf->SetXY($x + 100, $y - 10);
             $tKey = "t{$trimNum}";
-            $pdf->MultiCell(25, 10, $days[$tKey] ?: '-', 1, 'C');
+            $pdf->MultiCell(25, 10, ($days[$tKey] !== '' && $days[$tKey] !== null) ? (string)$days[$tKey] : '-', 1, 'C');
 
             // OVERALL AVERAGE value
             $x = $pdf->GetX();

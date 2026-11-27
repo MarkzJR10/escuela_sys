@@ -265,17 +265,23 @@ class CalificacionController extends Controller
 
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
+        $isDaysAbsent = $materia->is_days_absent;
+
+        $notaRules = $isExtra
+            ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d']
+            : ($isDaysAbsent
+                ? ['nullable', 'numeric', 'min:0', 'max:365']
+                : ['nullable', 'numeric', 'min:0', 'max:10']);
 
         $request->validate([
             'grado_grupo_id' => 'nullable|exists:grado_grupos,id',
             'materia_id' => 'required|exists:materias,id',
             'notas' => 'required|array',
             'notas.*' => 'array',
-            'notas.*.*' => $isExtra
-                ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d']
-                : ['nullable', 'numeric', 'min:0', 'max:10'],
+            'notas.*.*' => $notaRules,
         ], [
             'notas.*.*.in' => 'Para materias extracurriculares únicamente puede seleccionar A, B, C o D.',
+            'notas.*.*.max' => $isDaysAbsent ? 'El número de inasistencias no puede exceder 365.' : 'La calificación no puede exceder 10.',
         ]);
 
         $periodosActivos = PeriodoControl::where('activo', true)->pluck('trimestre')->toArray();
@@ -339,16 +345,22 @@ class CalificacionController extends Controller
 
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
+        $isDaysAbsent = $materia->is_days_absent;
+
+        $puntajeRules = $isExtra
+            ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
+            : ($isDaysAbsent
+                ? ['required', 'numeric', 'min:0', 'max:365']
+                : ['required', 'numeric', 'min:0', 'max:10']);
 
         $request->validate([
             'alumno_id' => 'required|exists:alumnos,id',
             'materia_id' => 'required|exists:materias,id',
             'trimestre' => 'required|in:1,2,3',
-            'puntaje' => $isExtra
-                ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
-                : ['required', 'numeric', 'min:0', 'max:10'],
+            'puntaje' => $puntajeRules,
         ], [
             'puntaje.in' => 'Para materias extracurriculares únicamente puede seleccionar A, B, C o D.',
+            'puntaje.max' => $isDaysAbsent ? 'El número de inasistencias no puede exceder 365.' : 'La calificación no puede exceder 10.',
         ]);
 
         $data = $request->all();
@@ -395,16 +407,22 @@ class CalificacionController extends Controller
 
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
+        $isDaysAbsent = $materia->is_days_absent;
+
+        $puntajeRules = $isExtra
+            ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
+            : ($isDaysAbsent
+                ? ['required', 'numeric', 'min:0', 'max:365']
+                : ['required', 'numeric', 'min:0', 'max:10']);
 
         $request->validate([
             'alumno_id' => 'required|exists:alumnos,id',
             'materia_id' => 'required|exists:materias,id',
             'trimestre' => 'required|in:1,2,3',
-            'puntaje' => $isExtra
-                ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
-                : ['required', 'numeric', 'min:0', 'max:10'],
+            'puntaje' => $puntajeRules,
         ], [
             'puntaje.in' => 'Para materias extracurriculares únicamente puede seleccionar A, B, C o D.',
+            'puntaje.max' => $isDaysAbsent ? 'El número de inasistencias no puede exceder 365.' : 'La calificación no puede exceder 10.',
         ]);
 
         $data = $request->all();

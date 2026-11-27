@@ -26,8 +26,8 @@
             <div class="card-body">
                 <div class="text-center mb-3">
                     <img src="{{ asset('img/logoh.jpeg') }}" alt="Colegio Iberoamericano de Cadereyta" style="max-height: 65px; max-width: 100%;">
-                    <h4 class="font-weight-bold mb-0 mt-2">{{ $boletaData['level_title'] ?? 'PRIMARY' }}</h4>
-                    <div class="text-muted">SCHOOL YEAR {{ $boletaData['ciclo'] }}</div>
+                    <h4 class="font-weight-bold mb-0 mt-2">{{ $boletaData['level_title'] ?? 'ELEMENTARY' }}</h4>
+                    <div class="text-muted">{{ $boletaData['ciclo'] }} SCHOOL YEAR</div>
                 </div>
 
                 <div class="table-responsive">

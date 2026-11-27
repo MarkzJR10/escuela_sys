@@ -29,7 +29,7 @@
                     <label>Materia</label>
                     <select name="materia_id" id="materia_id_select" class="form-control" required>
                         @foreach($materias as $materia)
-                            <option value="{{ $materia->id }}" data-extra="{{ $materia->is_extracurricular ? '1' : '0' }}" {{ $calificacione->materia_id == $materia->id ? 'selected' : '' }}>
+                            <option value="{{ $materia->id }}" data-extra="{{ $materia->is_extracurricular ? '1' : '0' }}" data-days-absent="{{ $materia->is_days_absent ? '1' : '0' }}" {{ $calificacione->materia_id == $materia->id ? 'selected' : '' }}>
                                 {{ $materia->nombre }} ({{ $materia->grado }})
                             </option>
                         @endforeach
@@ -49,12 +49,21 @@
 
                 @php
                     $isCurrentExtra = $calificacione->materia && $calificacione->materia->is_extracurricular;
+                    $isCurrentDaysAbsent = $calificacione->materia && $calificacione->materia->is_days_absent;
                     $currentLetter = $calificacione->letra_extracurricular;
                 @endphp
 
                 <div class="form-group" id="group_puntaje_num" style="{{ $isCurrentExtra ? 'display:none;' : '' }}">
-                    <label>Puntaje (0 - 10)</label>
-                    <input type="number" step="0.1" name="puntaje" id="input_puntaje_num" class="form-control" min="0" max="10" {{ $isCurrentExtra ? 'disabled' : 'required' }} value="{{ old('puntaje', $calificacione->puntaje) }}">
+                    <label id="label_puntaje_num">{{ $isCurrentDaysAbsent ? 'Inasistencias / Faltas del Periodo' : 'Puntaje (0 - 10)' }}</label>
+                    <input type="number" 
+                           step="{{ $isCurrentDaysAbsent ? '1' : '0.1' }}" 
+                           name="puntaje" 
+                           id="input_puntaje_num" 
+                           class="form-control" 
+                           min="0" 
+                           max="{{ $isCurrentDaysAbsent ? '365' : '10' }}" 
+                           {{ $isCurrentExtra ? 'disabled' : 'required' }} 
+                           value="{{ old('puntaje', $isCurrentDaysAbsent && $calificacione->puntaje !== null ? (int)$calificacione->puntaje : $calificacione->puntaje) }}">
                     @error('puntaje') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 
@@ -86,7 +95,10 @@
             }
 
             function toggleExtraInput() {
-                var isExtra = $('#materia_id_select option:selected').data('extra') == '1';
+                var $selected = $('#materia_id_select option:selected');
+                var isExtra = $selected.data('extra') == '1';
+                var isDaysAbsent = $selected.data('days-absent') == '1';
+
                 if (isExtra) {
                     $('#group_puntaje_num').hide();
                     $('#input_puntaje_num').prop('disabled', true).prop('required', false);
@@ -97,6 +109,14 @@
                     $('#select_puntaje_extra').prop('disabled', true).prop('required', false);
                     $('#group_puntaje_num').show();
                     $('#input_puntaje_num').prop('disabled', false).prop('required', true);
+
+                    if (isDaysAbsent) {
+                        $('#label_puntaje_num').text('Inasistencias / Faltas del Periodo');
+                        $('#input_puntaje_num').attr('step', '1').attr('max', '365');
+                    } else {
+                        $('#label_puntaje_num').text('Puntaje (0 - 10)');
+                        $('#input_puntaje_num').attr('step', '0.1').attr('max', '10');
+                    }
                 }
             }
 

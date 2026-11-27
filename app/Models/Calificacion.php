@@ -29,4 +29,12 @@ class Calificacion extends Model
     {
         return trim(\App\Services\BoletaPdfService::formatExtraGrade($this->puntaje));
     }
+
+    /**
+     * Indica si la calificación corresponde a inasistencias/faltas (DAYS ABSENT).
+     */
+    public function getIsDaysAbsentAttribute(): bool
+    {
+        return $this->materia ? $this->materia->is_days_absent : false;
+    }
 }

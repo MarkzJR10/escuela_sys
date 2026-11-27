@@ -136,6 +136,7 @@
                     @forelse($data as $row)
                     @php
                         $isRowExtra = $row['materia'] && $row['materia']->is_extracurricular;
+                        $isRowDaysAbsent = $row['materia'] && $row['materia']->is_days_absent;
                         $extraOptions = ['A' => 'A (Excellent)', 'B' => 'B (Satisfactory)', 'C' => 'C (Average)', 'D' => 'D (Unsatisfactory)'];
                     @endphp
                     <tr>
@@ -160,6 +161,8 @@
                             </span>
                             @if($isRowExtra)
                                 <span class="badge badge-info ml-1" title="Calificación por letra: A, B, C, D">Extracurricular (A-D)</span>
+                            @elseif($isRowDaysAbsent)
+                                <span class="badge badge-warning ml-1" title="Inasistencias del alumno en el periodo">Inasistencias (Faltas)</span>
                             @endif
                         </td>
                         @foreach([1 => 't1', 2 => 't2', 3 => 't3'] as $trimNum => $tKey)
@@ -178,11 +181,14 @@
                                         @endforeach
                                     </select>
                                 @else
-                                    <input type="number" step="0.1" min="0" max="10" 
+                                    <input type="number" 
+                                           step="{{ $isRowDaysAbsent ? '1' : '0.1' }}" 
+                                           min="0" 
+                                           max="{{ $isRowDaysAbsent ? '365' : '10' }}" 
                                            name="notas[{{ $row['alumno']->id }}][{{ $trimNum }}]" 
                                            class="form-control form-control-sm text-center font-weight-bold" 
-                                           placeholder="-"
-                                           value="{{ $row[$tKey] ? $row[$tKey]->puntaje : '' }}"
+                                           placeholder="{{ $isRowDaysAbsent ? '0' : '-' }}"
+                                           value="{{ $row[$tKey] ? ($isRowDaysAbsent && $row[$tKey]->puntaje !== null ? (int)$row[$tKey]->puntaje : $row[$tKey]->puntaje) : '' }}"
                                            {{ !($periodosControl[$trimNum] ?? false) && !Auth::user()->hasAnyRole(['administrador', 'coordinador']) ? 'disabled title=Periodo_Cerrado' : '' }}>
                                 @endif
                             @elseif($row[$tKey])
@@ -190,6 +196,10 @@
                                     @php $let = $row[$tKey]->letra_extracurricular; @endphp
                                     <span class="badge {{ in_array($let, ['A', 'B', 'C']) ? 'badge-success' : 'badge-danger' }} px-2 py-1 font-weight-bold" style="font-size: 0.95rem;">
                                         {{ $let ?: '-' }}
+                                    </span>
+                                @elseif($isRowDaysAbsent)
+                                    <span class="badge badge-light border px-2 py-1 font-weight-bold" style="font-size: 0.95rem;">
+                                        {{ (int)$row[$tKey]->puntaje }} faltas
                                     </span>
                                 @else
                                     <span class="badge {{ $row[$tKey]->puntaje >= 6 ? 'badge-success' : 'badge-danger' }} px-2 py-1 font-weight-bold" style="font-size: 0.95rem;">

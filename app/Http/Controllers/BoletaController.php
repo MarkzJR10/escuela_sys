@@ -74,15 +74,20 @@ class BoletaController extends Controller
     public function storeHistorico(Request $request, $alumnoId)
     {
         $isExtra = \App\Services\BoletaPdfService::isExtracurricularSubject($request->materia);
+        $isDaysAbsent = \App\Services\BoletaPdfService::isDaysAbsentSubject($request->materia);
+
+        $gradeRules = $isExtra
+            ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d']
+            : ($isDaysAbsent ? ['nullable', 'numeric', 'min:0', 'max:365'] : ['nullable', 'numeric', 'min:0', 'max:10']);
 
         $request->validate([
             'grado'    => 'required|string|max:50',
             'materia'  => 'required|string|max:255',
             'ciclo'    => 'nullable|string|max:50',
-            'p1'       => $isExtra ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d'] : ['nullable', 'numeric', 'min:0', 'max:10'],
-            'p2'       => $isExtra ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d'] : ['nullable', 'numeric', 'min:0', 'max:10'],
-            'p3'       => $isExtra ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d'] : ['nullable', 'numeric', 'min:0', 'max:10'],
-            'p_final'  => 'nullable|numeric|min:0|max:10',
+            'p1'       => $gradeRules,
+            'p2'       => $gradeRules,
+            'p3'       => $gradeRules,
+            'p_final'  => $isDaysAbsent ? 'nullable|numeric|min:0|max:365' : 'nullable|numeric|min:0|max:10',
         ]);
 
         $alumno = Alumno::findOrFail($alumnoId);
@@ -215,6 +220,7 @@ class BoletaController extends Controller
             'grado'     => $grado ? $grado->grado : null,
             'grupo'     => $grado ? $grado->grupo : null,
             'materia'   => $request->materia,
+            'ciclo'     => \App\Models\Configuracion::get('ciclo_actual', '2026-2027'),
         ]);
 
         return redirect()->route('boletas.gestionar', $alumno->id)

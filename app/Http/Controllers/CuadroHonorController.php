@@ -55,7 +55,11 @@ class CuadroHonorController extends Controller
                     $conductaScore = 0.0;
 
                     foreach ($calificaciones as $calif) {
-                        $materiaNombre = strtolower(trim($calif->materia->nombre ?? ''));
+                        $materia = $calif->materia;
+                        if (!$materia || $materia->is_days_absent || $materia->is_extracurricular) {
+                            continue;
+                        }
+                        $materiaNombre = strtolower(trim($materia->nombre ?? ''));
                         if (str_contains($materiaNombre, 'conducta') || str_contains($materiaNombre, 'comportamiento')) {
                             $conductaScore = (float)$calif->puntaje;
                         } else {
@@ -115,7 +119,11 @@ class CuadroHonorController extends Controller
         $countPromedio = 0;
 
         foreach ($calificaciones as $calif) {
-            $materiaNombre = strtolower(trim($calif->materia->nombre ?? ''));
+            $materia = $calif->materia;
+            if (!$materia || $materia->is_days_absent || $materia->is_extracurricular) {
+                continue;
+            }
+            $materiaNombre = strtolower(trim($materia->nombre ?? ''));
             // Excluimos conducta de promedio general
             if (!str_contains($materiaNombre, 'conducta') && !str_contains($materiaNombre, 'comportamiento')) {
                 $sumPromedio += (float)$calif->puntaje;

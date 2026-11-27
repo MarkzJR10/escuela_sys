@@ -31,6 +31,14 @@ class Boleta extends Model
     }
 
     /**
+     * Indica si la materia corresponde a registro de inasistencias/faltas (DAYS ABSENT).
+     */
+    public function getIsDaysAbsentAttribute(): bool
+    {
+        return \App\Services\BoletaPdfService::isDaysAbsentSubject($this->materia);
+    }
+
+    /**
      * Devuelve la letra (A, B, C, D) para el trimestre indicado (1, 2, 3).
      */
     public function letraTrimestre(int $trimestre): string

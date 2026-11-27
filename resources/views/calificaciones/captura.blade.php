@@ -60,6 +60,7 @@
         @php
             $activeMateria = $selectedMateria ?? $materias->firstWhere('id', request('materia_id'));
             $isExtra = $activeMateria && $activeMateria->is_extracurricular;
+            $isDaysAbsent = $activeMateria && $activeMateria->is_days_absent;
         @endphp
         <div class="card">
             <div class="card-header bg-primary d-flex justify-content-between align-items-center">
@@ -72,6 +73,10 @@
                 @if($isExtra)
                     <span class="badge badge-warning px-2 py-1">
                         Escala Extracurricular: A = Excellent | B = Satisfactory | C = Average | D = Unsatisfactory
+                    </span>
+                @elseif($isDaysAbsent)
+                    <span class="badge badge-warning px-2 py-1">
+                        <i class="fas fa-calendar-check mr-1"></i> Inasistencias (Faltas): Capture el número total de faltas del alumno en el periodo.
                     </span>
                 @endif
             </div>
@@ -128,11 +133,14 @@
                                                     <option value="D" {{ $valLetra === 'D' ? 'selected' : '' }}>D - Unsatisfactory</option>
                                                 </select>
                                             @else
-                                                <input type="number" step="0.1" min="0" max="10" 
+                                                <input type="number" 
+                                                       step="{{ $isDaysAbsent ? '1' : '0.1' }}" 
+                                                       min="0" 
+                                                       max="{{ $isDaysAbsent ? '365' : '10' }}" 
                                                        name="notas[{{ $alumno->id }}][{{ $trimNum }}]" 
-                                                       class="form-control" 
-                                                       value="{{ old("notas.{$alumno->id}.{$trimNum}", $tObj ? $tObj->puntaje : '') }}" 
-                                                       placeholder="0.0"
+                                                       class="form-control text-center" 
+                                                       value="{{ old("notas.{$alumno->id}.{$trimNum}", $tObj ? ($isDaysAbsent && $tObj->puntaje !== null ? (int)$tObj->puntaje : $tObj->puntaje) : '') }}" 
+                                                       placeholder="{{ $isDaysAbsent ? '0' : '0.0' }}"
                                                        {{ !($periodosControl[$trimNum] ?? false) && !Auth::user()->hasAnyRole(['administrador', 'coordinador']) ? 'disabled title=Periodo_Cerrado' : '' }}>
                                             @endif
                                         </td>

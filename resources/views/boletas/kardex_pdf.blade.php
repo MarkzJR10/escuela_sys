@@ -168,13 +168,39 @@
                 </thead>
                 <tbody>
                     @forelse($gradoInfo['materias'] as $m)
+                    @php
+                        $isMatExtra = \App\Services\BoletaPdfService::isExtracurricularSubject($m['materia']);
+                        $isMatAbsent = \App\Services\BoletaPdfService::isDaysAbsentSubject($m['materia']);
+                    @endphp
                     <tr>
                         <td class="text-left font-bold" style="padding-left: 10px;">{{ $m['materia'] }}</td>
-                        <td>{{ !is_null($m['p1']) ? number_format($m['p1'], 1) : '-' }}</td>
-                        <td>{{ !is_null($m['p2']) ? number_format($m['p2'], 1) : '-' }}</td>
-                        <td>{{ !is_null($m['p3']) ? number_format($m['p3'], 1) : '-' }}</td>
+                        <td>
+                            @if(!is_null($m['p1']))
+                                {{ $isMatExtra ? \App\Services\BoletaPdfService::formatExtraGrade($m['p1']) : ($isMatAbsent ? (int)$m['p1'] : number_format($m['p1'], 1)) }}
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td>
+                            @if(!is_null($m['p2']))
+                                {{ $isMatExtra ? \App\Services\BoletaPdfService::formatExtraGrade($m['p2']) : ($isMatAbsent ? (int)$m['p2'] : number_format($m['p2'], 1)) }}
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td>
+                            @if(!is_null($m['p3']))
+                                {{ $isMatExtra ? \App\Services\BoletaPdfService::formatExtraGrade($m['p3']) : ($isMatAbsent ? (int)$m['p3'] : number_format($m['p3'], 1)) }}
+                            @else
+                                -
+                            @endif
+                        </td>
                         <td class="bg-promedio">
-                            {{ !is_null($m['promedio']) ? number_format($m['promedio'], 1) : '-' }}
+                            @if(!is_null($m['promedio']))
+                                {{ $isMatExtra ? \App\Services\BoletaPdfService::formatExtraGrade($m['promedio']) : ($isMatAbsent ? (int)$m['promedio'] : number_format($m['promedio'], 1)) }}
+                            @else
+                                -
+                            @endif
                         </td>
                     </tr>
                     @empty
