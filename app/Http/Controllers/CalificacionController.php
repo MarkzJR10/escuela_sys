@@ -30,6 +30,22 @@ class CalificacionController extends Controller
             }
 
             if ($profesor) {
+                // 0. Grupos de planta con formato especial de Preescolar (ej. Baby Kinder)
+                $gruposPlantaPreescolar = GradoGrupo::where('maestro_id', $profesor->id)->get();
+                foreach ($gruposPlantaPreescolar as $gp) {
+                    if (\App\Services\PreescolarBoletaService::isSupportedGrade($gp->grado)) {
+                        $cfg = \App\Services\PreescolarBoletaService::getGradeConfig($gp->grado);
+                        $key = "preescolar_{$gp->id}";
+                        $asignacionesDocente->put($key, [
+                            'key' => $key,
+                            'materia_id' => null,
+                            'grado_grupo_id' => $gp->id,
+                            'is_preescolar' => true,
+                            'label' => 'Evaluación Preescolar - ' . ($cfg['grade_title'] ?? $gp->grado) . " ({$gp->grado} \"{$gp->grupo}\")",
+                        ]);
+                    }
+                }
+
                 // 1. Asignaciones directas en maestro_materia
                 $mmList = DB::table('maestro_materia')
                     ->join('materias', 'maestro_materia.materia_id', '=', 'materias.id')
@@ -48,6 +64,18 @@ class CalificacionController extends Controller
 
                 foreach ($mmList as $mm) {
                     if ($mm->grado_grupo_id && $mm->grupo_grado) {
+                        if (\App\Services\PreescolarBoletaService::isSupportedGrade($mm->grupo_grado)) {
+                            $cfg = \App\Services\PreescolarBoletaService::getGradeConfig($mm->grupo_grado);
+                            $key = "preescolar_{$mm->grado_grupo_id}";
+                            $asignacionesDocente->put($key, [
+                                'key' => $key,
+                                'materia_id' => null,
+                                'grado_grupo_id' => $mm->grado_grupo_id,
+                                'is_preescolar' => true,
+                                'label' => 'Evaluación Preescolar - ' . ($cfg['grade_title'] ?? $mm->grupo_grado) . " ({$mm->grupo_grado} \"{$mm->grupo_nombre}\")",
+                            ]);
+                            continue;
+                        }
                         $key = "{$mm->materia_id}_{$mm->grado_grupo_id}";
                         $label = "{$mm->materia_nombre} - {$mm->grupo_grado}° \"{$mm->grupo_nombre}\"";
                         $asignacionesDocente->put($key, [
@@ -60,6 +88,18 @@ class CalificacionController extends Controller
                         // Aplica a todos los grupos de ese grado
                         $grupos = GradoGrupo::where('grado', $mm->materia_grado)->orderBy('grupo')->get();
                         foreach ($grupos as $g) {
+                            if (\App\Services\PreescolarBoletaService::isSupportedGrade($g->grado)) {
+                                $cfg = \App\Services\PreescolarBoletaService::getGradeConfig($g->grado);
+                                $key = "preescolar_{$g->id}";
+                                $asignacionesDocente->put($key, [
+                                    'key' => $key,
+                                    'materia_id' => null,
+                                    'grado_grupo_id' => $g->id,
+                                    'is_preescolar' => true,
+                                    'label' => 'Evaluación Preescolar - ' . ($cfg['grade_title'] ?? $g->grado) . " ({$g->grado} \"{$g->grupo}\")",
+                                ]);
+                                continue;
+                            }
                             $key = "{$mm->materia_id}_{$g->id}";
                             $label = "{$mm->materia_nombre} - {$g->grado}° \"{$g->grupo}\"";
                             $asignacionesDocente->put($key, [
@@ -124,6 +164,29 @@ class CalificacionController extends Controller
         $selectedGradoGrupo = $grado_grupo_id ? GradoGrupo::find($grado_grupo_id) : null;
         $selectedMateria = $materia_id ? Materia::find($materia_id) : null;
 
+        // Detectar si el grupo seleccionado corresponde a un grado con evaluación especial de Preescolar (ej. Baby Kinder)
+        $isPreescolarMode = $selectedGradoGrupo && \App\Services\PreescolarBoletaService::isSupportedGrade($selectedGradoGrupo->grado);
+        $preescolarAlumnos = collect();
+        $preescolarSummary = [];
+        $preescolarConfig = null;
+
+        if ($isPreescolarMode) {
+            $materia_id = null;
+            $selectedMateria = null;
+            $preescolarConfig = \App\Services\PreescolarBoletaService::getGradeConfig($selectedGradoGrupo->grado);
+            $preescolarAlumnos = Alumno::where('grado_grupo_id', $selectedGradoGrupo->id)
+                ->where('activo', true)
+                ->orderByRaw('COALESCE(numero_lista, 999999) ASC')
+                ->orderBy('apellido_paterno')
+                ->orderBy('apellido_materno')
+                ->orderBy('nombre')
+                ->get();
+            $preescolarSummary = \App\Services\PreescolarBoletaService::getGroupProgressSummary(
+                $preescolarAlumnos,
+                $selectedGradoGrupo->grado
+            );
+        }
+
         // Si la materia seleccionada no corresponde al grado del grupo seleccionado, limpiarla
         if (!$isTeacher && $selectedGradoGrupo && $selectedMateria && !empty($selectedMateria->grado) && $selectedMateria->grado != $selectedGradoGrupo->grado) {
             $materia_id = null;
@@ -131,8 +194,8 @@ class CalificacionController extends Controller
         }
 
         // Obtener listado de alumnos
-        if ($isTeacher && $asignacionesDocente->isEmpty()) {
-            // Si el maestro no tiene ninguna asignación, no debe ver alumnos
+        if ($isPreescolarMode || ($isTeacher && $asignacionesDocente->isEmpty())) {
+            // En modo preescolar se usa $preescolarAlumnos; si el maestro no tiene asignación, no ve alumnos
             $alumnos = collect();
         } else {
             $alumnosQuery = Alumno::with(['gradoGrupo', 'calificaciones' => function($q) use ($materia_id) {
@@ -206,7 +269,12 @@ class CalificacionController extends Controller
             'asignacionesDocente',
             'asignacionKey',
             'materia_id',
-            'grado_grupo_id'
+            'grado_grupo_id',
+            'isPreescolarMode',
+            'selectedGradoGrupo',
+            'preescolarAlumnos',
+            'preescolarSummary',
+            'preescolarConfig'
         ));
     }
 
@@ -231,6 +299,9 @@ class CalificacionController extends Controller
             ->orderBy('grupo')
             ->get();
         $selectedGradoGrupo = $request->filled('grado_grupo_id') ? GradoGrupo::find($request->grado_grupo_id) : null;
+        if ($selectedGradoGrupo && \App\Services\PreescolarBoletaService::isSupportedGrade($selectedGradoGrupo->grado)) {
+            return redirect()->route('calificaciones.index', ['grado_grupo_id' => $selectedGradoGrupo->id]);
+        }
         $materias = Materia::orderBy('grado')->orderBy('nombre')->get();
         $alumnos = [];
 

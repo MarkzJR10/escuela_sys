@@ -23,6 +23,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ProfesorController;
 use App\Http\Controllers\PeriodoControlController;
 use App\Http\Controllers\CalificacionController;
+use App\Http\Controllers\EvaluacionPreescolarController;
 use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\ColegiaturaController;
 use App\Http\Controllers\AdeudoController;
@@ -62,6 +63,8 @@ Route::middleware(['auth', 'check.menu'])->group(function () {
     Route::resource('profesores', ProfesorController::class);
     Route::get('calificaciones/captura', [CalificacionController::class, 'captura'])->name('calificaciones.captura');
     Route::post('calificaciones/bulk', [CalificacionController::class, 'bulkStore'])->name('calificaciones.bulk_store');
+    Route::get('calificaciones/preescolar/{alumno}', [EvaluacionPreescolarController::class, 'edit'])->name('calificaciones.preescolar.edit');
+    Route::post('calificaciones/preescolar/{alumno}', [EvaluacionPreescolarController::class, 'save'])->name('calificaciones.preescolar.save');
     Route::resource('calificaciones', CalificacionController::class);
 
     // Cuadro de Honor

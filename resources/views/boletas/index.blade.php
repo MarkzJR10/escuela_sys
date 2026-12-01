@@ -54,6 +54,7 @@
                                     <td>{{ $alumno->matricula }}</td>
                                     <td>{{ $alumno->apellido_paterno }} {{ $alumno->apellido_materno }} {{ $alumno->nombre }}</td>
                                     <td>
+                                        @php $isBkPreescolar = \App\Services\PreescolarBoletaService::usesCustomRubric($alumno); @endphp
                                         <div class="btn-group">
                                             <a href="{{ route('boletas.show', $alumno->id) }}" class="btn btn-sm btn-success" title="Ver Boleta Actual">
                                                 <i class="fas fa-file-invoice"></i> Boleta
@@ -61,15 +62,21 @@
                                             <a href="{{ route('boletas.pdf', $alumno->id) }}" class="btn btn-sm btn-danger" target="_blank" title="Descargar Boleta en PDF">
                                                 <i class="fas fa-file-pdf"></i> PDF
                                             </a>
-                                            <a href="{{ route('boletas.kardex', $alumno->id) }}" class="btn btn-sm btn-primary" title="Historial Académico (Kardex)">
-                                                <i class="fas fa-graduation-cap"></i> Kardex
-                                            </a>
-                                            <a href="{{ route('boletas.gestionar', $alumno->id) }}" class="btn btn-sm btn-info" title="Gestionar Materias">
-                                                <i class="fas fa-book"></i>
-                                            </a>
-                                            <a href="{{ route('boletas.edit', $alumno->id) }}" class="btn btn-sm btn-warning" title="Capturar Calificaciones">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
+                                            @if($isBkPreescolar)
+                                                <a href="{{ route('calificaciones.preescolar.edit', $alumno->id) }}" class="btn btn-sm btn-warning font-weight-bold" title="Capturar Evaluación Preescolar (G / W / NI)">
+                                                    <i class="fas fa-edit"></i> Evaluar (G/W/NI)
+                                                </a>
+                                            @else
+                                                <a href="{{ route('boletas.kardex', $alumno->id) }}" class="btn btn-sm btn-primary" title="Historial Académico (Kardex)">
+                                                    <i class="fas fa-graduation-cap"></i> Kardex
+                                                </a>
+                                                <a href="{{ route('boletas.gestionar', $alumno->id) }}" class="btn btn-sm btn-info" title="Gestionar Materias">
+                                                    <i class="fas fa-book"></i>
+                                                </a>
+                                                <a href="{{ route('boletas.edit', $alumno->id) }}" class="btn btn-sm btn-warning" title="Capturar Calificaciones">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

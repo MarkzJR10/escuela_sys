@@ -716,6 +716,10 @@ class BoletaPdfService
      */
     public static function renderOfficialPdf(Alumno $alumno): string
     {
+        if (PreescolarBoletaService::usesCustomRubric($alumno)) {
+            return PreescolarBoletaService::renderPdf($alumno);
+        }
+
         require_once app_path('Libraries/fpdf/fpdf.php');
         require_once app_path('Libraries/phpqrcode/qrlib.php');
 

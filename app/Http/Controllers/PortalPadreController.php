@@ -48,6 +48,11 @@ class PortalPadreController extends Controller
             abort(403, 'Acceso denegado: este alumno no está vinculado a su cuenta.');
         }
 
+        if (\App\Services\PreescolarBoletaService::usesCustomRubric($alumno)) {
+            $preescolarData = \App\Services\PreescolarBoletaService::buildData($alumno);
+            return view('portal_padre.boleta_preescolar', compact('alumno', 'preescolarData'));
+        }
+
         $boletaData = $alumno->getBoletaActualData();
         return view('portal_padre.boleta', compact('alumno', 'boletaData'));
     }

@@ -39,6 +39,12 @@ class BoletaController extends Controller
     public function show($alumnoId)
     {
         $alumno = Alumno::with(['gradoGrupo.maestro'])->findOrFail($alumnoId);
+
+        if (\App\Services\PreescolarBoletaService::usesCustomRubric($alumno)) {
+            $preescolarData = \App\Services\PreescolarBoletaService::buildData($alumno);
+            return view('boletas.preescolar_show', compact('alumno', 'preescolarData'));
+        }
+
         $boletaData = $alumno->getBoletaActualData();
 
         return view('boletas.show', compact('alumno', 'boletaData'));
@@ -147,6 +153,11 @@ class BoletaController extends Controller
     public function edit($alumnoId)
     {
         $alumno = Alumno::with('gradoGrupo')->findOrFail($alumnoId);
+
+        if (\App\Services\PreescolarBoletaService::usesCustomRubric($alumno)) {
+            return redirect()->route('calificaciones.preescolar.edit', $alumno->id);
+        }
+
         $boletas = Boleta::where('matricula', $alumno->matricula)
             ->orderBy('materia')
             ->get();
