@@ -394,10 +394,42 @@ class PreescolarBoletaService
             $logoBase64 = 'data:image/jpeg;base64,' . base64_encode(file_get_contents($logoPath));
         }
 
+        // Incrustar ilustraciones del grado como base64 (solo para el PDF)
+        $skillImages = [];
+        $gradeFolder = strtolower($preescolarData['grado_code'] ?? 'bk');
+        $imgDir = public_path('img/preescolar/' . $gradeFolder);
+        if (is_dir($imgDir)) {
+            foreach (glob($imgDir . '/*.png') as $filePath) {
+                $key = pathinfo($filePath, PATHINFO_FILENAME);
+                $skillImages[$key] = 'data:image/png;base64,' . base64_encode(file_get_contents($filePath));
+            }
+        }
+
+        // Generar QR oficial de Preescolar idéntico al de BoletaPdfService
+        $qrBase64 = null;
+        $qrLibPath = app_path('Libraries/phpqrcode/qrlib.php');
+        if (file_exists($qrLibPath)) {
+            require_once $qrLibPath;
+            $tempDir = storage_path('app/temp_qr');
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0775, true);
+            }
+            $matriculaClean = preg_replace('/[^A-Za-z0-9]/', '', (string) $alumno->matricula);
+            $qrFile = $tempDir . '/qrcode_bk_' . $matriculaClean . '.png';
+            $qrPreescolar = "COLEGIO IBEROAMERICANO DE CADEREYTA\nNIVEL:  PREESCOLAR\nINCORPORACIÓN: R.V.0.E.A-036/99-2000\nC.C.T.  19PJN0340H\t\tZONA ESCOLAR: 24\nSISTEMA:  ESTATAL\nUNIDAD REGIONAL: 8\nDIRECTORA GENERAL: MTRA. MARÍA GUADALUPE ROMERO TAMEZ\n";
+            $qrContent = $preescolarData['nombre_oficial'] . '-' . $alumno->matricula . '-' . $preescolarData['grado_code'] . '-' . $qrPreescolar;
+            \QRcode::png($qrContent, $qrFile, QR_ECLEVEL_L, 5, 1);
+            if (file_exists($qrFile)) {
+                $qrBase64 = 'data:image/png;base64,' . base64_encode(file_get_contents($qrFile));
+            }
+        }
+
         $pdf = Pdf::loadView('boletas.preescolar_pdf', [
             'alumno' => $alumno,
             'data' => $preescolarData,
             'logoBase64' => $logoBase64,
+            'skillImages' => $skillImages,
+            'qrBase64' => $qrBase64,
         ])->setPaper('letter', 'landscape');
 
         return $pdf->output();
