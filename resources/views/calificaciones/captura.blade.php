@@ -133,13 +133,23 @@
                                                     <option value="D" {{ $valLetra === 'D' ? 'selected' : '' }}>D - Unsatisfactory</option>
                                                 </select>
                                             @else
+                                                @php
+                                                    $isPreescolarP = $activeMateria && strtoupper(trim((string)$activeMateria->grado)) === 'P';
+                                                    $valRaw = $tObj ? $tObj->puntaje : null;
+                                                    $valFormatted = '';
+                                                    if ($valRaw !== null) {
+                                                        $valFormatted = $isDaysAbsent
+                                                            ? (int) $valRaw
+                                                            : ($isPreescolarP ? number_format((float) $valRaw, 1, '.', '') : $valRaw);
+                                                    }
+                                                @endphp
                                                 <input type="number" 
                                                        step="{{ $isDaysAbsent ? '1' : '0.1' }}" 
                                                        min="0" 
                                                        max="{{ $isDaysAbsent ? '365' : '10' }}" 
                                                        name="notas[{{ $alumno->id }}][{{ $trimNum }}]" 
                                                        class="form-control text-center" 
-                                                       value="{{ old("notas.{$alumno->id}.{$trimNum}", $tObj ? ($isDaysAbsent && $tObj->puntaje !== null ? (int)$tObj->puntaje : $tObj->puntaje) : '') }}" 
+                                                       value="{{ old("notas.{$alumno->id}.{$trimNum}", $valFormatted) }}" 
                                                        placeholder="{{ $isDaysAbsent ? '0' : '0.0' }}"
                                                        {{ !($periodosControl[$trimNum] ?? false) && !Auth::user()->hasAnyRole(['administrador', 'coordinador']) ? 'disabled title=Periodo_Cerrado' : '' }}>
                                             @endif

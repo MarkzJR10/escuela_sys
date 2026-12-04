@@ -653,17 +653,29 @@ class BoletaPdfService
             't3' => ($daysEntry && !is_null($daysEntry['p3']) && $daysEntry['p3'] >= 0) ? (string) intval($daysEntry['p3']) : '-',
         ];
 
-        // Promedios por trimestre siguiendo la regla exacta de primaria_1a2.php
-        $promT1Num = $hasT1 ? floatval(number_format(array_sum($valsT1) / count($valsT1), 1, '.', '')) : 0.0;
-        $promT2Num = $hasT2 ? floatval(number_format(array_sum($valsT2) / count($valsT2), 1, '.', '')) : 0.0;
-        $promT3Num = $hasT3 ? floatval(number_format(array_sum($valsT3) / count($valsT3), 1, '.', '')) : 0.0;
+        // Promedios por trimestre
+        $isPreescolarP = mb_strtoupper(trim((string) $gradoActual), 'UTF-8') === 'P';
+
+        if ($isPreescolarP) {
+            // Para Preescolar (P): promedio a 2 decimales SIN redondear (truncado X.XX)
+            $promT1Num = $hasT1 ? self::truncar2(array_sum($valsT1) / count($valsT1)) : 0.0;
+            $promT2Num = $hasT2 ? self::truncar2(array_sum($valsT2) / count($valsT2)) : 0.0;
+            $promT3Num = $hasT3 ? self::truncar2(array_sum($valsT3) / count($valsT3)) : 0.0;
+        } else {
+            // Regla heredada de primaria_1a2.php para el resto de grados
+            $promT1Num = $hasT1 ? floatval(number_format(array_sum($valsT1) / count($valsT1), 1, '.', '')) : 0.0;
+            $promT2Num = $hasT2 ? floatval(number_format(array_sum($valsT2) / count($valsT2), 1, '.', '')) : 0.0;
+            $promT3Num = $hasT3 ? floatval(number_format(array_sum($valsT3) / count($valsT3), 1, '.', '')) : 0.0;
+        }
 
         $promT1Mostrar = $hasT1 ? number_format(self::truncar2($promT1Num), 2, '.', '') : '';
         $promT2Mostrar = $hasT2 ? number_format(self::truncar2($promT2Num), 2, '.', '') : '';
         $promT3Mostrar = $hasT3 ? number_format(self::truncar2($promT3Num), 2, '.', '') : '';
 
         if ($promT1Num > 0 && $promT2Num > 0 && $promT3Num > 0) {
-            $pFinalRaw = round(($promT1Num + $promT2Num + $promT3Num) / 3, 5);
+            $pFinalRaw = $isPreescolarP
+                ? (($promT1Num + $promT2Num + $promT3Num) / 3)
+                : round(($promT1Num + $promT2Num + $promT3Num) / 3, 5);
             $pFinalMostrar = number_format(self::truncar2($pFinalRaw), 2, '.', '');
             $promedioGeneral = floatval($pFinalMostrar);
         } else {

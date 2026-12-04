@@ -337,12 +337,28 @@ class CalificacionController extends Controller
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
         $isDaysAbsent = $materia->is_days_absent;
+        $isPreescolarP = mb_strtoupper(trim((string) ($materia->grado ?? '')), 'UTF-8') === 'P';
+        if (!$isPreescolarP && $request->filled('grado_grupo_id')) {
+            $ggCheck = GradoGrupo::find($request->grado_grupo_id);
+            $isPreescolarP = $ggCheck && mb_strtoupper(trim((string) $ggCheck->grado), 'UTF-8') === 'P';
+        }
 
         $notaRules = $isExtra
             ? ['nullable', 'string', 'in:A,B,C,D,a,b,c,d']
             : ($isDaysAbsent
                 ? ['nullable', 'numeric', 'min:0', 'max:365']
                 : ['nullable', 'numeric', 'min:0', 'max:10']);
+
+        if ($isPreescolarP && !$isExtra && !$isDaysAbsent) {
+            $notaRules[] = function ($attribute, $value, $fail) {
+                if ($value !== null && trim((string) $value) !== '') {
+                    $num = (float) $value;
+                    if (abs($num * 10 - round($num * 10)) > 0.0001) {
+                        $fail('Para Preescolar (P) la captura solo permite un decimal (formato X.X).');
+                    }
+                }
+            };
+        }
 
         $request->validate([
             'grado_grupo_id' => 'nullable|exists:grado_grupos,id',
@@ -417,12 +433,28 @@ class CalificacionController extends Controller
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
         $isDaysAbsent = $materia->is_days_absent;
+        $isPreescolarP = mb_strtoupper(trim((string) ($materia->grado ?? '')), 'UTF-8') === 'P';
+        if (!$isPreescolarP && $request->filled('alumno_id')) {
+            $alCheck = Alumno::with('gradoGrupo')->find($request->alumno_id);
+            $isPreescolarP = $alCheck && $alCheck->gradoGrupo && mb_strtoupper(trim((string) $alCheck->gradoGrupo->grado), 'UTF-8') === 'P';
+        }
 
         $puntajeRules = $isExtra
             ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
             : ($isDaysAbsent
                 ? ['required', 'numeric', 'min:0', 'max:365']
                 : ['required', 'numeric', 'min:0', 'max:10']);
+
+        if ($isPreescolarP && !$isExtra && !$isDaysAbsent) {
+            $puntajeRules[] = function ($attribute, $value, $fail) {
+                if ($value !== null && trim((string) $value) !== '') {
+                    $num = (float) $value;
+                    if (abs($num * 10 - round($num * 10)) > 0.0001) {
+                        $fail('Para Preescolar (P) la captura solo permite un decimal (formato X.X).');
+                    }
+                }
+            };
+        }
 
         $request->validate([
             'alumno_id' => 'required|exists:alumnos,id',
@@ -479,12 +511,28 @@ class CalificacionController extends Controller
         $materia = Materia::findOrFail($request->materia_id);
         $isExtra = $materia->is_extracurricular;
         $isDaysAbsent = $materia->is_days_absent;
+        $isPreescolarP = mb_strtoupper(trim((string) ($materia->grado ?? '')), 'UTF-8') === 'P';
+        if (!$isPreescolarP && $request->filled('alumno_id')) {
+            $alCheck = Alumno::with('gradoGrupo')->find($request->alumno_id);
+            $isPreescolarP = $alCheck && $alCheck->gradoGrupo && mb_strtoupper(trim((string) $alCheck->gradoGrupo->grado), 'UTF-8') === 'P';
+        }
 
         $puntajeRules = $isExtra
             ? ['required', 'string', 'in:A,B,C,D,a,b,c,d']
             : ($isDaysAbsent
                 ? ['required', 'numeric', 'min:0', 'max:365']
                 : ['required', 'numeric', 'min:0', 'max:10']);
+
+        if ($isPreescolarP && !$isExtra && !$isDaysAbsent) {
+            $puntajeRules[] = function ($attribute, $value, $fail) {
+                if ($value !== null && trim((string) $value) !== '') {
+                    $num = (float) $value;
+                    if (abs($num * 10 - round($num * 10)) > 0.0001) {
+                        $fail('Para Preescolar (P) la captura solo permite un decimal (formato X.X).');
+                    }
+                }
+            };
+        }
 
         $request->validate([
             'alumno_id' => 'required|exists:alumnos,id',
