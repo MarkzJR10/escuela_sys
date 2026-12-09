@@ -272,14 +272,12 @@
                                     </select>
                                 @else
                                     @php
-                                        $isRowPreescolarP = ($row['materia'] && strtoupper(trim((string)$row['materia']->grado)) === 'P')
-                                            || ($row['alumno']->gradoGrupo && strtoupper(trim((string)$row['alumno']->gradoGrupo->grado)) === 'P');
                                         $rawVal = $row[$tKey] ? $row[$tKey]->puntaje : null;
                                         $inputVal = '';
                                         if ($rawVal !== null) {
                                             $inputVal = $isRowDaysAbsent
                                                 ? (int) $rawVal
-                                                : ($isRowPreescolarP ? number_format((float) $rawVal, 1, '.', '') : $rawVal);
+                                                : number_format((float) $rawVal, 1, '.', '');
                                         }
                                     @endphp
                                     <input type="number" 
@@ -288,7 +286,7 @@
                                            max="{{ $isRowDaysAbsent ? '365' : '10' }}" 
                                            name="notas[{{ $row['alumno']->id }}][{{ $trimNum }}]" 
                                            class="form-control form-control-sm text-center font-weight-bold" 
-                                           placeholder="{{ $isRowDaysAbsent ? '0' : ($isRowPreescolarP ? '0.0' : '-') }}"
+                                           placeholder="{{ $isRowDaysAbsent ? '0' : '0.0' }}"
                                            value="{{ $inputVal }}"
                                            {{ !($periodosControl[$trimNum] ?? false) && !Auth::user()->hasAnyRole(['administrador', 'coordinador']) ? 'disabled title=Periodo_Cerrado' : '' }}>
                                 @endif

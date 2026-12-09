@@ -63,7 +63,7 @@
                            min="0" 
                            max="{{ $isCurrentDaysAbsent ? '365' : '10' }}" 
                            {{ $isCurrentExtra ? 'disabled' : 'required' }} 
-                           value="{{ old('puntaje', $isCurrentDaysAbsent && $calificacione->puntaje !== null ? (int)$calificacione->puntaje : $calificacione->puntaje) }}">
+                           value="{{ old('puntaje', $calificacione->puntaje !== null ? ($isCurrentDaysAbsent ? (int)$calificacione->puntaje : number_format((float)$calificacione->puntaje, 1, '.', '')) : '') }}">
                     @error('puntaje') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
 

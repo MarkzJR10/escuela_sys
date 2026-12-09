@@ -134,13 +134,12 @@
                                                 </select>
                                             @else
                                                 @php
-                                                    $isPreescolarP = $activeMateria && strtoupper(trim((string)$activeMateria->grado)) === 'P';
                                                     $valRaw = $tObj ? $tObj->puntaje : null;
                                                     $valFormatted = '';
                                                     if ($valRaw !== null) {
                                                         $valFormatted = $isDaysAbsent
                                                             ? (int) $valRaw
-                                                            : ($isPreescolarP ? number_format((float) $valRaw, 1, '.', '') : $valRaw);
+                                                            : number_format((float) $valRaw, 1, '.', '');
                                                     }
                                                 @endphp
                                                 <input type="number" 
